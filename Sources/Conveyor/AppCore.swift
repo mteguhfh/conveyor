@@ -38,6 +38,7 @@ final class AppCore: NSObject {
     private var applyingUntil: CFAbsoluteTime = 0
     private var focusWork: DispatchWorkItem?
     private var reconcileTimer: Timer?
+    private var lastAdoptedCount = -1
 
     private(set) var isEnabled = false
     var onChange: (() -> Void)?
@@ -77,7 +78,9 @@ final class AppCore: NSObject {
         guard enabled != isEnabled else { return }
         isEnabled = enabled
         if enabled {
-            if !Accessibility.isTrusted { Accessibility.promptForTrust() }
+            if !Accessibility.isTrusted {
+                Log.engine("enabled without accessibility; waiting for the permission")
+            }
             refreshDisplays()
             reconcile()
             startReconcileTimer()
@@ -192,6 +195,7 @@ final class AppCore: NSObject {
 
         let onScreen = onScreenWindowIDs()
         var alive = Set<CGWindowID>()
+        var adopted = 0
 
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && !app.isTerminated {
             let pid = app.processIdentifier
@@ -210,6 +214,7 @@ final class AppCore: NSObject {
                 guard onScreen.contains(id) else { continue }
                 guard Accessibility.isStandardWindow(windowElement) else { continue }
                 adopt(windowElement, id: id, pid: pid, bundleID: app.bundleIdentifier ?? "", appName: app.localizedName ?? "App")
+                adopted += 1
             }
         }
 
@@ -220,6 +225,10 @@ final class AppCore: NSObject {
         reinsertParkedWindows(alive: alive, onScreen: onScreen)
 
         applyAll()
+        if adopted != lastAdoptedCount {
+            lastAdoptedCount = adopted
+            Log.engine("\(windows.count) windows on the strip")
+        }
         notify()
     }
 
@@ -369,10 +378,20 @@ final class AppCore: NSObject {
 
     func step(_ direction: Int) {
         let identifier = activeDisplay()
-        guard var strip = strips[identifier] else { return }
-        guard let current = focusedIndex(in: strip) ?? strip.centeredIndex() else { return }
-        let target = min(max(current + direction, 0), strip.count - 1)
+        guard var strip = strips[identifier] else {
+            Log.engine("step \(direction): no strip on display \(identifier)")
+            return
+        }
+        guard let current = focusedIndex(in: strip) ?? strip.centeredIndex() else {
+            Log.engine("step \(direction): no current window")
+            return
+        }
+        // Wrap: from the last window, next goes back to the first. A keyboard
+        // shortcut that dead-ends reads as broken.
+        let count = strip.count
+        let target = count > 1 ? ((current + direction) % count + count) % count : current
         guard let offset = strip.offsetToCenter(index: target) else { return }
+        Log.engine("step \(direction) from \(current) to \(target), offset \(Int(strip.offset)) -> \(Int(offset))")
         strip.setOffset(offset)
         strips[identifier] = strip
         apply(identifier)

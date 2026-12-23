@@ -18,6 +18,7 @@ final class InputMonitor {
         guard Accessibility.isTrusted else { return false }
 
         let mask = (1 << CGEventType.scrollWheel.rawValue) | (1 << CGEventType.keyDown.rawValue)
+        Log.input("creating tap, trusted: \(Accessibility.isTrusted)")
         guard let tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
@@ -25,7 +26,10 @@ final class InputMonitor {
             eventsOfInterest: CGEventMask(mask),
             callback: conveyorEventTap,
             userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else { return false }
+        ) else {
+            Log.input("tapCreate returned nil")
+            return false
+        }
 
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -33,6 +37,7 @@ final class InputMonitor {
 
         self.tap = tap
         self.source = source
+        Log.input("tap running")
 
         // Three-finger (or two-finger, depending on the trackpad setting) page
         // swipe. When macOS gives the gesture to Mission Control instead, the
@@ -44,6 +49,7 @@ final class InputMonitor {
     }
 
     func stop() {
+        Log.input("tap stopping")
         if let tap {
             CGEvent.tapEnable(tap: tap, enable: false)
             if let source {
@@ -83,7 +89,9 @@ final class InputMonitor {
         let horizontal = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
         let vertical = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
         guard abs(horizontal) > abs(vertical), abs(horizontal) >= 1 else { return false }
-        return core.scroll(by: CGFloat(horizontal))
+        let moved = core.scroll(by: CGFloat(horizontal))
+        Log.input("scroll \(horizontal) moved: \(moved)")
+        return moved
     }
 
     private func handleKey(_ event: CGEvent) -> Bool {
@@ -94,8 +102,10 @@ final class InputMonitor {
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         switch keyCode {
         case 123: // ←
+            Log.input("key previous")
             core.step(-1)
         case 124: // →
+            Log.input("key next")
             core.step(1)
         case 126: // ↑
             core.adjustWidth(wider: true)

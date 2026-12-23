@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let input = InputMonitor()
     private var menuBar: MenuBarController?
     private var permissionTimer: Timer?
+    private var onboardingShown = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -16,7 +17,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         input.core = core
         core.start()
 
-        tryStartInput()
+        Log.engine("launched, pid \(ProcessInfo.processInfo.processIdentifier), trusted: \(Accessibility.isTrusted)")
+
+        if Accessibility.isTrusted {
+            if !input.start() {
+                Log.input("event tap could not be created at launch")
+            }
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.showOnboarding()
+            }
+        }
+
         startPermissionWatch()
     }
 
@@ -24,33 +36,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissionTimer?.invalidate()
         input.stop()
         core.shutdown()
+        Log.engine("terminated")
     }
 
-    /// The event tap needs Accessibility trust, which the user may grant while
-    /// the app is running. Poll gently until it works.
+    /// One plain dialog, once. It explains the permission and puts the app into
+    /// the Accessibility list at the moment the user opens the pane, because
+    /// that is the only way macOS adds it there.
+    private func showOnboarding() {
+        guard !onboardingShown, !Accessibility.isTrusted else { return }
+        onboardingShown = true
+
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Conveyor needs Accessibility access"
+        alert.informativeText = """
+        macOS only lets an app move other apps' windows with this permission.
+
+        Click Open System Settings, then switch Conveyor on under \
+        Privacy & Security → Accessibility. Conveyor keeps running from the \
+        menu bar while it waits, and starts working the moment the switch flips.
+        """
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Later")
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            requestAccess()
+        }
+    }
+
+    /// Calling the prompt API is what registers Conveyor in the Accessibility
+    /// list; opening the pane alone would show an empty list.
+    func requestAccess() {
+        Accessibility.promptForTrust()
+        Accessibility.openAccessibilitySettings()
+    }
+
+    /// Poll gently for the permission and keep the event tap alive.
     private func startPermissionWatch() {
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] timer in
             guard let self else {
                 timer.invalidate()
                 return
             }
             guard Accessibility.isTrusted else { return }
+
             if !self.core.isEnabled { self.core.setEnabled(true) }
+            // The tap can also disappear when macOS disables it, so this is a
+            // watchdog, not only a first-run step.
             if !self.input.isRunning {
-                _ = self.input.start()
+                let started = self.input.start()
+                Log.input("tap \(started ? "started" : "still unavailable")")
                 self.menuBar?.refresh()
-            }
-            if self.input.isRunning, self.core.isEnabled {
-                timer.invalidate()
-                self.permissionTimer = nil
             }
         }
         RunLoop.main.add(permissionTimer!, forMode: .common)
-    }
-
-    private func tryStartInput() {
-        if !input.start() {
-            Accessibility.promptForTrust()
-        }
     }
 }

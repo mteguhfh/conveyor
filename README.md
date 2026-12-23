@@ -106,7 +106,21 @@ swift run                       # run from the terminal
 ./scripts/package.sh            # universal Conveyor.app + DMG in dist/
 ```
 
-Sign with your own identity for a stable permission grant:
+### Stable local signing
+
+An ad-hoc signed app gets a new code identity on every build, and macOS treats
+it as a different app, so the Accessibility grant resets after each rebuild.
+Create a local self-signed identity once:
+
+```sh
+./scripts/dev-signing.sh          # prints a certificate hash
+SIGN_ID="<that hash>" ./scripts/package.sh
+```
+
+Rebuilds then keep the permission. Nothing is notarised and nothing leaves the
+machine; delete the certificate in Keychain Access to undo it.
+
+For a public release, sign with a Developer ID instead:
 
 ```sh
 SIGN_ID="Developer ID Application: Your Name (TEAMID)" ./scripts/package.sh
@@ -130,8 +144,8 @@ swift scripts/make-icon.swift   # writes Resources/AppIcon.icns
 - A few apps clamp their own window size (some Electron apps and anything with a fixed
   aspect ratio). Those windows stay where their app insists.
 - Full-screen windows are left alone; Space switching is macOS's job.
-- Ad-hoc signed builds reset the Accessibility grant whenever the binary changes. Sign with
-  a Developer ID if you rebuild often.
+- Ad-hoc signed builds reset the Accessibility grant whenever the binary changes. Use
+  `scripts/dev-signing.sh` or a Developer ID if you rebuild often.
 
 ## Roadmap
 

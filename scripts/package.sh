@@ -40,9 +40,13 @@ echo "▸ Architectures: $(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
 
 echo "▸ Signing with: $SIGN_ID"
 if [ "$SIGN_ID" = "-" ]; then
+    # Ad-hoc: no identity, no stable permission grant between builds.
     codesign --force --deep --sign - "$APP"
-else
+elif [[ "$SIGN_ID" == Developer\ ID* ]]; then
     codesign --force --deep --options runtime --timestamp --sign "$SIGN_ID" "$APP"
+else
+    # A local self-signed identity: stable across rebuilds, no notarisation.
+    codesign --force --deep --sign "$SIGN_ID" "$APP"
 fi
 
 codesign --verify --deep --strict --verbose=2 "$APP" 2>&1 | tail -2
