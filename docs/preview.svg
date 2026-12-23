@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Three full-height windows side by side on a strip, with a fourth window starting past the right edge">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="0.55" stop-color="#111a2e"/>
+      <stop offset="1" stop-color="#0a1220"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.85" r="0.7">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f2f5fa"/>
+    </linearGradient>
+    <linearGradient id="paper2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7fc"/>
+      <stop offset="1" stop-color="#e8eef7"/>
+    </linearGradient>
+    <linearGradient id="paper3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9eff8"/>
+      <stop offset="1" stop-color="#dbe4f1"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="26" flood-color="#000814" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#wall)"/>
+  <rect width="1600" height="1000" fill="url(#glow)"/>
+
+  <!-- menu bar -->
+  <rect width="1600" height="32" fill="#0c1220" opacity="0.72"/>
+  <rect x="20" y="11" width="11" height="11" rx="3" fill="#7dd3fc" opacity="0.9"/>
+  <text x="42" y="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" fill="#cbd5e1">Conveyor</text>
+  <g fill="#64748b">
+    <rect x="1392" y="12" width="16" height="9" rx="2"/>
+    <rect x="1418" y="11" width="14" height="11" rx="3"/>
+    <rect x="1442" y="12" width="18" height="9" rx="4"/>
+    <rect x="1470" y="12" width="9" height="9" rx="2"/>
+    <rect x="1490" y="10" width="16" height="13" rx="3"/>
+    <rect x="1516" y="12" width="12" height="10" rx="2"/>
+    <circle cx="1544" cy="17" r="6"/>
+    <rect x="1562" y="12" width="16" height="10" rx="2"/>
+  </g>
+
+  <!-- window 1 -->
+  <g filter="url(#shadow)">
+    <rect x="52" y="52" width="640" height="948" rx="14" fill="url(#paper)"/>
+  </g>
+  <rect x="52" y="52" width="640" height="40" rx="14" fill="#e4ebf5"/>
+  <path d="M52 78h640v14H52z" fill="#e4ebf5"/>
+  <g>
+    <circle cx="78" cy="72" r="6" fill="#ff5f57"/>
+    <circle cx="98" cy="72" r="6" fill="#febc2e"/>
+    <circle cx="118" cy="72" r="6" fill="#28c840"/>
+  </g>
+  <rect x="150" y="67" width="120" height="10" rx="5" fill="#c8d4e5"/>
+  <rect x="80" y="120" width="180" height="12" rx="6" fill="#cdd8e8"/>
+  <rect x="80" y="148" width="120" height="10" rx="5" fill="#dde5f1"/>
+  <g fill="#e7edf6">
+    <rect x="80" y="196" width="584" height="120" rx="10"/>
+    <rect x="80" y="334" width="284" height="150" rx="10"/>
+    <rect x="380" y="334" width="284" height="150" rx="10"/>
+    <rect x="80" y="502" width="584" height="26" rx="8"/>
+    <rect x="80" y="544" width="520" height="26" rx="8"/>
+    <rect x="80" y="586" width="560" height="26" rx="8"/>
+    <rect x="80" y="628" width="420" height="26" rx="8"/>
+  </g>
+  <rect x="146" y="232" width="452" height="16" rx="8" fill="#c9d6e8"/>
+  <rect x="146" y="262" width="320" height="14" rx="7" fill="#dbe4f0"/>
+  <rect x="80" y="700" width="584" height="1" fill="#e2e9f3"/>
+  <rect x="80" y="726" width="300" height="12" rx="6" fill="#dfe7f2"/>
+  <rect x="80" y="752" width="220" height="12" rx="6" fill="#e8eef7"/>
+
+  <!-- window 2 -->
+  <g filter="url(#shadow)">
+    <rect x="712" y="52" width="540" height="948" rx="14" fill="url(#paper2)"/>
+  </g>
+  <rect x="712" y="52" width="540" height="40" rx="14" fill="#dde6f2"/>
+  <path d="M712 78h540v14H712z" fill="#dde6f2"/>
+  <g>
+    <circle cx="738" cy="72" r="6" fill="#ff5f57" opacity="0.85"/>
+    <circle cx="758" cy="72" r="6" fill="#febc2e" opacity="0.85"/>
+    <circle cx="778" cy="72" r="6" fill="#28c840" opacity="0.85"/>
+  </g>
+  <rect x="810" y="67" width="100" height="10" rx="5" fill="#c3d0e2"/>
+  <rect x="740" y="126" width="150" height="12" rx="6" fill="#c8d5e6"/>
+  <g fill="#e2e9f4">
+    <rect x="740" y="168" width="484" height="14" rx="7"/>
+    <rect x="740" y="194" width="420" height="14" rx="7"/>
+    <rect x="740" y="220" width="460" height="14" rx="7"/>
+    <rect x="740" y="246" width="300" height="14" rx="7"/>
+  </g>
+  <rect x="740" y="292" width="484" height="220" rx="10" fill="#dde6f2"/>
+  <g fill="#d3dfee">
+    <rect x="740" y="540" width="484" height="14" rx="7"/>
+    <rect x="740" y="566" width="360" height="14" rx="7"/>
+    <rect x="740" y="592" width="430" height="14" rx="7"/>
+  </g>
+  <rect x="740" y="650" width="484" height="180" rx="10" fill="#d6e2f1"/>
+
+  <!-- window 3, cut by the right edge: the strip continues -->
+  <g filter="url(#shadow)">
+    <rect x="1272" y="52" width="540" height="948" rx="14" fill="url(#paper3)"/>
+  </g>
+  <rect x="1272" y="52" width="540" height="40" rx="14" fill="#d3dfee"/>
+  <path d="M1272 78h540v14H1272z" fill="#d3dfee"/>
+  <g>
+    <circle cx="1298" cy="72" r="6" fill="#ff5f57" opacity="0.7"/>
+    <circle cx="1318" cy="72" r="6" fill="#febc2e" opacity="0.7"/>
+    <circle cx="1338" cy="72" r="6" fill="#28c840" opacity="0.7"/>
+  </g>
+  <rect x="1370" y="67" width="90" height="10" rx="5" fill="#bccbdf"/>
+  <g fill="#cfdcec">
+    <rect x="1300" y="126" width="140" height="12" rx="6"/>
+    <rect x="1300" y="168" width="300" height="14" rx="7"/>
+    <rect x="1300" y="194" width="240" height="14" rx="7"/>
+    <rect x="1300" y="240" width="484" height="200" rx="10"/>
+  </g>
+</svg>

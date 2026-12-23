@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+.build/
+dist/
+*.dmg
+*.xcodeproj
+.swiftpm/
+Resources/icon-source.*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Generated icon set
+build/

@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conveyor — a scrolling window manager for macOS</title>
+<meta name="description" content="Conveyor keeps every macOS window at the size you gave it and lays them on one scrollable strip. Free, MIT, universal build for Intel and Apple silicon.">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Conveyor — your Mac, one long row">
+<meta property="og:description" content="A scrolling window manager for macOS. Windows keep their size. Free and open source. Intel and Apple silicon.">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #06080d;
+    --panel: #0c111b;
+    --panel-2: #0f1622;
+    --line: rgba(148, 163, 184, 0.14);
+    --text: #e8eef8;
+    --muted: #93a3ba;
+    --dim: #64748b;
+    --cyan: #22d3ee;
+    --indigo: #818cf8;
+    --radius: 16px;
+    --max: 1120px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; overflow-x: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* Fine grain so the flat panels do not look like plastic. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  .wrap { width: min(100% - 40px, var(--max)); margin-inline: auto; }
+
+  /* ---------- nav ---------- */
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: saturate(140%) blur(14px);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    background: rgba(6, 8, 13, 0.72);
+    border-bottom: 1px solid var(--line);
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 62px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .brand img { width: 26px; height: 26px; border-radius: 7px; }
+
+  nav .links { display: flex; gap: 22px; margin-left: auto; }
+  nav .links a {
+    color: var(--muted);
+    font-size: 14px;
+    transition: color 0.2s var(--ease);
+  }
+  nav .links a:hover { color: var(--text); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 11px;
+    font-size: 14.5px;
+    font-weight: 550;
+    border: 1px solid transparent;
+    transition: transform 0.18s var(--ease), background 0.2s, border-color 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #4be0f5, #14b3d4);
+    color: #041016;
+    box-shadow: 0 10px 30px -12px rgba(34, 211, 238, 0.75), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .btn-primary:hover { box-shadow: 0 14px 38px -12px rgba(34, 211, 238, 0.95); }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .btn-ghost:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(148,163,184,0.3); }
+
+  .btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; border-radius: 9px; }
+
+  /* ---------- hero ---------- */
+
+  .hero { position: relative; padding: 86px 0 34px; text-align: center; }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -160px;
+    width: 900px;
+    height: 620px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.13), transparent 64%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    font-size: 12.5px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  .kicker .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+  }
+
+  h1 {
+    margin: 26px auto 0;
+    max-width: 15ch;
+    font-size: clamp(40px, 6.4vw, 74px);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+    font-weight: 640;
+  }
+  h1 .grad {
+    background: linear-gradient(100deg, #67e8f9 10%, #a5b4fc 62%, #818cf8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lede {
+    margin: 22px auto 0;
+    max-width: 60ch;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1.62;
+  }
+  .lede strong { color: #d7e3f4; font-weight: 550; }
+
+  .cta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+
+  .meta {
+    margin-top: 18px;
+    color: var(--dim);
+    font-size: 13px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .meta span.sep { opacity: 0.4; }
+
+  /* ---------- live strip demo ---------- */
+
+  .demo-shell {
+    position: relative;
+    margin: 54px auto 0;
+    border-radius: 20px;
+    padding: 10px;
+    background: linear-gradient(180deg, rgba(148,163,184,0.14), rgba(148,163,184,0.03));
+    box-shadow: 0 40px 120px -50px rgba(34, 211, 238, 0.5), 0 30px 90px -40px rgba(0,0,0,0.9);
+  }
+
+  .desktop {
+    position: relative;
+    height: clamp(300px, 46vw, 430px);
+    border-radius: 14px;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 90% at 20% 0%, #16233c 0%, transparent 55%),
+      radial-gradient(90% 80% at 90% 10%, #1b1740 0%, transparent 60%),
+      linear-gradient(160deg, #0a1020, #070a12 70%);
+    border: 1px solid rgba(148,163,184,0.12);
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .desktop.dragging { cursor: grabbing; }
+
+  .menubar {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 12px;
+    font-size: 11px;
+    color: #b9c6d8;
+    background: rgba(8, 12, 20, 0.7);
+    border-bottom: 1px solid rgba(148,163,184,0.1);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .menubar .mark { width: 9px; height: 9px; border-radius: 3px; background: var(--cyan); }
+  .menubar .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .menubar .pill { width: 22px; height: 8px; border-radius: 4px; background: rgba(148,163,184,0.35); }
+
+  .strip {
+    position: absolute;
+    inset: 30px 0 0 0;
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+    align-items: flex-start;
+    will-change: transform;
+    transform: translate3d(0,0,0);
+  }
+
+  .card {
+    flex: 0 0 auto;
+    height: 100%;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #f7f9fd, #e9eff8);
+    color: #0f172a;
+    box-shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: outline-color 0.2s, filter 0.25s var(--ease);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  .card[data-active="true"] {
+    outline-color: rgba(34, 211, 238, 0.95);
+    box-shadow: 0 0 0 6px rgba(34, 211, 238, 0.10), 0 24px 48px -22px rgba(0, 0, 0, 0.85);
+  }
+  .card[data-dim="true"] { filter: brightness(0.96); }
+
+  .card .bar {
+    height: 26px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 9px;
+    background: #e2e9f4;
+    border-bottom: 1px solid rgba(15,23,42,0.06);
+  }
+  .card .bar i { width: 7px; height: 7px; border-radius: 50%; background: #c3cede; }
+  .card .bar i:nth-child(1) { background: #ff6058; }
+  .card .bar i:nth-child(2) { background: #ffbd2e; }
+  .card .bar i:nth-child(3) { background: #28c941; }
+  .card .bar b {
+    margin-left: 6px;
+    font-size: 10.5px;
+    font-weight: 550;
+    letter-spacing: 0.01em;
+    color: #52627a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    min-height: 0;
+  }
+  .card .ln { height: 7px; border-radius: 4px; background: #d7e1ee; }
+  .card .ln.w70 { width: 70%; }
+  .card .ln.w45 { width: 45%; }
+  .card .ln.w55 { width: 55%; }
+  .card .block { border-radius: 7px; background: #e3ebf6; flex: 1; min-height: 34px; }
+  .card .row { display: flex; gap: 8px; }
+  .card .row > * { flex: 1; }
+  .card.night { background: linear-gradient(180deg, #111a29, #0b1220); color: #cbd5e1; }
+  .card.night .bar { background: #0d1524; border-bottom-color: rgba(148,163,184,0.12); }
+  .card.night .ln { background: rgba(148,163,184,0.28); }
+  .card.night .block { background: rgba(148,163,184,0.13); }
+  .card.night .bar b { color: #93a3ba; }
+
+  .demo-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 0 4px;
+    color: var(--dim);
+    font-size: 12.5px;
+  }
+  .demo-controls .hint { margin-left: auto; }
+  .demo-controls .hint kbd { margin: 0 2px; }
+
+  .nav-btn {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  .nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+
+  .progress {
+    flex: 0 0 120px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(148,163,184,0.18);
+    overflow: hidden;
+  }
+  .progress i {
+    display: block;
+    height: 100%;
+    width: 30%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--indigo));
+    transition: transform 0.3s var(--ease);
+    transform-origin: left center;
+  }
+
+  kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 5px;
+    border: 1px solid rgba(148,163,184,0.25);
+    border-bottom-width: 2px;
+    background: rgba(255,255,255,0.045);
+    color: #cfdbeb;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* ---------- sections ---------- */
+
+  section { padding: 92px 0; }
+  section + section { border-top: 1px solid var(--line); }
+
+  .eyebrow {
+    color: var(--cyan);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 12px 0 0;
+    font-size: clamp(27px, 3.4vw, 38px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 620;
+    max-width: 22ch;
+  }
+
+  .section-lede {
+    margin: 14px 0 0;
+    max-width: 62ch;
+    color: var(--muted);
+  }
+
+  /* comparison */
+
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 44px;
+  }
+
+  .compare article {
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255,255,255,0.028), rgba(255,255,255,0.008));
+  }
+  .compare article.win {
+    border-color: rgba(34, 211, 238, 0.34);
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.08), rgba(34, 211, 238, 0.015));
+    box-shadow: 0 24px 60px -40px rgba(34, 211, 238, 0.7);
+  }
+  .compare h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .compare p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .compare .tag {
+    display: inline-block;
+    margin-bottom: 12px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .compare .win .tag { color: var(--cyan); }
+
+  /* features */
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 44px;
+  }
+
+  .feature {
+    padding: 24px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    transition: border-color 0.25s, transform 0.25s var(--ease), background 0.25s;
+  }
+  .feature:hover {
+    border-color: rgba(148,163,184,0.3);
+    background: var(--panel-2);
+    transform: translateY(-2px);
+  }
+  .feature .ico {
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: rgba(34, 211, 238, 0.09);
+    border: 1px solid rgba(34, 211, 238, 0.18);
+    color: var(--cyan);
+    margin-bottom: 16px;
+  }
+  .feature h3 { margin: 0 0 7px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .feature p { margin: 0; color: var(--muted); font-size: 13.8px; line-height: 1.62; }
+
+  /* shortcuts */
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 36px;
+    margin-top: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .keys div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 2px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .keys span { color: var(--muted); }
+  .keys .ks { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* install */
+
+  .install {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 16px;
+    margin-top: 44px;
+  }
+
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 24px;
+  }
+  .panel h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .panel .sub { margin: 0 0 18px; color: var(--dim); font-size: 13px; }
+
+  ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+  ol.steps li { margin-bottom: 6px; }
+  ol.steps code, p code {
+    background: rgba(148,163,184,0.12);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #d7e3f4;
+  }
+
+  pre {
+    position: relative;
+    margin: 0;
+    padding: 15px 16px;
+    padding-right: 68px;
+    border-radius: 11px;
+    background: #070b12;
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    font: 12.8px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #c9d6e8;
+  }
+  pre .cmt { color: #5c6b80; }
+  pre + pre { margin-top: 10px; }
+
+  .copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    font-size: 11.5px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s, background 0.2s;
+  }
+  pre:hover .copy, .copy:focus-visible { opacity: 1; }
+  .copy:hover { background: rgba(255,255,255,0.09); }
+
+  /* faq */
+
+  .faq { margin-top: 40px; border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); }
+  summary {
+    padding: 18px 2px;
+    cursor: pointer;
+    font-size: 14.5px;
+    font-weight: 520;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+";
+    color: var(--dim);
+    font-size: 18px;
+    font-weight: 400;
+    transition: transform 0.25s var(--ease), color 0.2s;
+  }
+  details[open] summary::after { transform: rotate(45deg); color: var(--cyan); }
+  details p { margin: 0 0 20px; color: var(--muted); font-size: 14px; max-width: 74ch; line-height: 1.7; }
+
+  /* footer */
+
+  footer {
+    padding: 44px 0 60px;
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 13px;
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .foot .brand { font-size: 14px; color: var(--text); }
+  .foot nav { height: auto; gap: 16px; margin-left: auto; }
+  .foot a:hover { color: var(--text); }
+
+  /* reveal */
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* responsive */
+
+  @media (max-width: 560px) {
+    nav .optional { display: none; }
+    .meta .sep { display: none; }
+  }
+
+  @media (max-width: 900px) {
+    .compare, .features { grid-template-columns: 1fr; }
+    .install { grid-template-columns: 1fr; }
+    .keys { grid-template-columns: 1fr; }
+    nav .links { display: none; }
+    nav { gap: 12px; }
+    .hero { padding-top: 56px; }
+    .demo-controls .hint { display: none; }
+    section { padding: 68px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#top">
+        <img src="icon.png" alt="">
+        <span>Conveyor</span>
+      </a>
+      <div class="links">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#install">Install</a>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/mteguhfh/conveyor">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="optional">Star</span>
+      </a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/mteguhfh/conveyor/releases/latest">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero wrap">
+    <div class="kicker"><span class="dot"></span> Free · MIT · Intel and Apple silicon</div>
+    <h1>Your Mac,<br><span class="grad">one long row.</span></h1>
+    <p class="lede">
+      Conveyor is a scrolling window manager. Every window keeps the width you gave it and
+      sits on a strip that runs past the edge of the screen. You move along the row —
+      <strong>nothing gets squashed to fit.</strong>
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/mteguhfh/conveyor/releases/latest">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7.25 1.75a.75.75 0 0 1 1.5 0v6.69l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V1.75Z"/><path d="M2 10.5a.75.75 0 0 1 .75.75v1.5c0 .41.34.75.75.75h9a.75.75 0 0 0 .75-.75v-1.5a.75.75 0 0 1 1.5 0v1.5A2.25 2.25 0 0 1 12.5 15h-9A2.25 2.25 0 0 1 1.25 12.75v-1.5a.75.75 0 0 1 .75-.75Z"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/mteguhfh/conveyor">Read the source</a>
+    </div>
+    <div class="meta">
+      <span>macOS 13 Ventura or later</span><span class="sep">·</span>
+      <span>Universal binary</span><span class="sep">·</span>
+      <span>No kernel extension, SIP stays on</span>
+    </div>
+
+    <!-- interactive strip -->
+    <div class="demo-shell reveal">
+      <div class="desktop" id="desktop" tabindex="0" aria-label="Interactive demo: a strip of windows. Drag, scroll or use the arrow keys to move along it.">
+        <div class="menubar">
+          <span class="mark"></span>
+          <span>Conveyor</span>
+          <span class="right"><span class="pill"></span><span class="pill"></span><span class="pill"></span></span>
+        </div>
+        <div class="strip" id="strip"></div>
+      </div>
+      <div class="demo-controls">
+        <button class="nav-btn" id="prev" aria-label="Previous window">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+        </button>
+        <button class="nav-btn" id="next" aria-label="Next window">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </button>
+        <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+        <span class="hint">Drag, scroll, or <kbd>←</kbd><kbd>→</kbd> — this is how the real strip feels</span>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow">The difference</p>
+      <h2>Other window managers make windows smaller. Conveyor makes the desktop longer.</h2>
+      <p class="section-lede">
+        Three ways to deal with too many windows, and what each one costs you.
+      </p>
+
+      <div class="compare reveal">
+        <article>
+          <span class="tag">Tiling</span>
+          <h3>Everything shrinks</h3>
+          <p>Adding a fifth window halves the other four. Layouts stay tidy and the reading gets worse: code wraps, tables scroll sideways, and you memorise shortcuts to make it stop.</p>
+        </article>
+        <article>
+          <span class="tag">Stage Manager</span>
+          <h3>Everything hides</h3>
+          <p>Only the current window stays in place, the rest wait in a stack on the side. Fine for one task, painful when you need to read two documents at once.</p>
+        </article>
+        <article class="win">
+          <span class="tag">Conveyor</span>
+          <h3>Everything keeps its size</h3>
+          <p>A new window opens beside the one you are using, at the width that app remembers. The row grows past the screen and you scroll along it.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow">Under the hood</p>
+      <h2>Small app, boring technology, nothing to trust blindly.</h2>
+
+      <div class="features reveal">
+        <div class="feature">
+          <div class="ico"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 4.5h13M1.5 8h13M1.5 11.5h8"/></svg></div>
+          <h3>One strip per display</h3>
+          <p>Each screen keeps its own row and its own scroll position. Move a window between displays and it joins the right strip.</p>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 8h12M9.5 3.5 14 8l-4.5 4.5"/></svg></div>
+          <h3>New windows land beside you</h3>
+          <p>A window opens next to the one in use, not on top of it. No shuffling afterwards, no lost window behind an app you never opened.</p>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.6" y="2.4" width="12.8" height="11.2" rx="2.2"/><path d="M1.6 6.4h12.8"/></svg></div>
+          <h3>Widths are remembered</h3>
+          <p>Set your editor to two thirds and your chat to a quarter once. Conveyor stores the fraction per app and reapplies it next time.</p>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 13.5 4v4.1c0 3-2.3 5.2-5.5 6.1-3.2-.9-5.5-3.1-5.5-6.1V4L8 1.8Z"/><path d="m5.8 8 1.5 1.5L10.4 6.4"/></svg></div>
+          <h3>No SIP changes, no kext</h3>
+          <p>Accessibility is the only permission. Nothing is injected into other processes, no kernel extension, no launch daemon running as root.</p>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.2" y="3.2" width="13.6" height="9.6" rx="1.8"/><path d="M4.4 6.4h7.2M4.4 9.2h4.4"/></svg></div>
+          <h3>Runs on Intel Macs too</h3>
+          <p>One universal binary: <code>arm64</code> and <code>x86_64</code>. CI runs the whole test suite on an Intel runner and an Apple silicon runner.</p>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13V3h6.5L13 6.5V13H3Z"/><path d="M9.5 3v3.5H13"/></svg></div>
+          <h3>Leaves when you leave</h3>
+          <p>Quitting puts every window back on the frame it had before Conveyor first touched it. Your apps stay open, your layout is not hijacked.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="shortcuts">
+    <div class="wrap">
+      <p class="eyebrow">Keyboard first</p>
+      <h2>Twelve shortcuts, and you never touch the mouse.</h2>
+      <p class="section-lede">
+        Every shortcut is global and works in every app. Hold <kbd>⌃</kbd> while scrolling to move
+        along the strip; a three-finger page swipe does the same thing.
+      </p>
+
+      <div class="keys reveal">
+        <div><span>Next window</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>→</kbd></span></div>
+        <div><span>Previous window</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>←</kbd></span></div>
+        <div><span>Wider</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>↑</kbd></span></div>
+        <div><span>Narrower</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>↓</kbd></span></div>
+        <div><span>Full width</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd></span></div>
+        <div><span>Quarter width</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>1</kbd></span></div>
+        <div><span>Third width</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>2</kbd></span></div>
+        <div><span>Half width</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>3</kbd></span></div>
+        <div><span>Two thirds</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>4</kbd></span></div>
+        <div><span>Centre this window</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>0</kbd></span></div>
+        <div><span>Scan windows again</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>R</kbd></span></div>
+        <div><span>Restore every position</span><span class="ks"><kbd>⇧</kbd><kbd>⌃</kbd><kbd>⌥</kbd><kbd>R</kbd></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <p class="eyebrow">Install</p>
+      <h2>Two minutes, one permission, no account.</h2>
+
+      <div class="install">
+        <div class="panel reveal">
+          <h3>Download the app</h3>
+          <p class="sub">Universal DMG, ad-hoc signed, no telemetry.</p>
+          <ol class="steps">
+            <li>Get the latest <a href="https://github.com/mteguhfh/conveyor/releases/latest" style="color:var(--cyan)">release</a> and drag Conveyor to <em>Applications</em>.</li>
+            <li>Open it. Because the build is ad-hoc signed rather than notarised, macOS blocks the first launch: right-click&nbsp;→&nbsp;Open, or run the command below once.</li>
+            <li>Say yes to Accessibility in <em>System Settings → Privacy &amp; Security</em>.</li>
+            <li>Open a few windows. They line up on the strip.</li>
+          </ol>
+          <pre><code><span class="cmt"># clear the quarantine flag instead of right-clicking</span>
+xattr -dr com.apple.quarantine /Applications/Conveyor.app</code><button class="copy" type="button">Copy</button></pre>
+        </div>
+
+        <div class="panel reveal">
+          <h3>Build it yourself</h3>
+          <p class="sub">Swift Package Manager, no dependencies, about 1,300 lines.</p>
+          <pre><code>git clone https://github.com/mteguhfh/conveyor.git
+cd conveyor
+
+swift test          <span class="cmt"># 28 tests, layout maths included</span>
+swift run           <span class="cmt"># launch straight from the terminal</span>
+
+./scripts/package.sh  <span class="cmt"># universal .app + DMG in dist/</span></code><button class="copy" type="button">Copy</button></pre>
+          <p class="sub" style="margin:14px 0 0">
+            Sign with your own Developer ID to keep the Accessibility grant between rebuilds:
+            <code>SIGN_ID="Developer ID Application: …" ./scripts/package.sh</code>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">Questions</p>
+      <h2>Straight answers.</h2>
+
+      <div class="faq">
+        <details open>
+          <summary>Does it really work on Intel Macs?</summary>
+          <p>Yes. The technique only needs the Accessibility API, which every supported macOS version has. Conveyor ships one binary containing both <code>arm64</code> and <code>x86_64</code>, and the test suite runs on both architectures in CI. macOS 13 Ventura or later.</p>
+        </details>
+        <details>
+          <summary>What happens to my windows when I quit?</summary>
+          <p>They go back to the exact frame they had before Conveyor first saw them. Nothing closes, nothing is lost. You can also trigger that at any time with <kbd>⇧</kbd><kbd>⌃</kbd><kbd>⌥</kbd><kbd>R</kbd>.</p>
+        </details>
+        <details>
+          <summary>Do I have to turn off System Integrity Protection?</summary>
+          <p>No. Conveyor does not use a scripting addition, a kernel extension or code injection. If an app refuses to be resized because of its own constraints, Conveyor leaves it alone rather than fighting it.</p>
+        </details>
+        <details>
+          <summary>How is this different from a tiling app?</summary>
+          <p>Tilers divide the screen between windows, so every window gets smaller as you add more. Conveyor does not divide anything: widths are independent, the row extends past the display, and you scroll to reach the rest.</p>
+        </details>
+        <details>
+          <summary>What does it collect?</summary>
+          <p>Nothing. No analytics, no network calls, no accounts. Settings and per-app widths live in your own <code>UserDefaults</code>.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="#top"><img src="icon.png" alt="" style="width:20px;height:20px;border-radius:6px"> Conveyor</a>
+    <span>MIT licensed · built in the open</span>
+    <nav>
+      <a href="https://github.com/mteguhfh/conveyor">GitHub</a>
+      <a href="https://github.com/mteguhfh/conveyor/issues">Issues</a>
+      <a href="https://github.com/mteguhfh/conveyor/blob/main/LICENSE">Licence</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- the strip demo ----
+  const strip = document.getElementById("strip");
+  const desktop = document.getElementById("desktop");
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  const progress = document.getElementById("progress");
+
+  const windows = [
+    { title: "Editor", width: 380, night: true, layout: "lines" },
+    { title: "Browser", width: 300, layout: "mixed" },
+    { title: "Terminal", width: 260, night: true, layout: "lines" },
+    { title: "Docs", width: 330, layout: "mixed" },
+    { title: "Chat", width: 230, layout: "lines" },
+    { title: "Preview", width: 290, layout: "mixed" },
+    { title: "Mail", width: 310, layout: "lines" }
+  ];
+
+  function bodyMarkup(kind) {
+    if (kind === "lines") {
+      return '<div class="ln w70"></div><div class="ln w45"></div><div class="block"></div>' +
+             '<div class="ln"></div><div class="ln w55"></div><div class="ln w45"></div>';
+    }
+    return '<div class="ln w45"></div><div class="row"><div class="block"></div><div class="block"></div></div>' +
+           '<div class="ln"></div><div class="ln w70"></div><div class="block"></div>';
+  }
+
+  windows.forEach(function (w) {
+    const card = document.createElement("div");
+    card.className = "card" + (w.night ? " night" : "");
+    card.style.width = w.width + "px";
+    card.innerHTML =
+      '<div class="bar"><i></i><i></i><i></i><b>' + w.title + "</b></div>" +
+      '<div class="body">' + bodyMarkup(w.layout) + "</div>";
+    strip.appendChild(card);
+  });
+
+  const cards = Array.prototype.slice.call(strip.children);
+  let offset = 0;
+  let maxOffset = 0;
+  let active = 0;
+  let pointerId = null;
+  let startX = 0;
+  let startOffset = 0;
+
+  function measure() {
+    const width = desktop.clientWidth;
+    const content = strip.scrollWidth;
+    maxOffset = Math.max(0, content - width);
+    offset = Math.min(offset, maxOffset);
+    paint();
+  }
+
+  function paint() {
+    strip.style.transform = "translate3d(" + (-offset) + "px,0,0)";
+    const centre = offset + desktop.clientWidth / 2;
+    let best = 0;
+    let bestDistance = Infinity;
+    let x = 0;
+    cards.forEach(function (card, index) {
+      const cardCentre = x + card.offsetWidth / 2;
+      const distance = Math.abs(cardCentre - centre);
+      if (distance < bestDistance) { bestDistance = distance; best = index; }
+      x += card.offsetWidth + 10;
+    });
+    // At either end the row simply stops, so the window flush with that end is
+    // the one the user is looking at.
+    if (offset <= 0.5) best = 0;
+    if (maxOffset > 0 && offset >= maxOffset - 0.5) best = cards.length - 1;
+    active = best;
+    cards.forEach(function (card, index) {
+      card.dataset.active = String(index === active);
+      card.dataset.dim = String(index !== active);
+    });
+    prev.disabled = offset <= 0.5;
+    next.disabled = offset >= maxOffset - 0.5;
+    const ratio = maxOffset > 0 ? offset / maxOffset : 0;
+    progress.style.transform = "translateX(" + (ratio * 233) + "%)";
+  }
+
+  function stepTo(index) {
+    if (index < 0 || index >= cards.length) return;
+    const card = cards[index];
+    const target = card.offsetLeft - (desktop.clientWidth - card.offsetWidth) / 2;
+    offset = Math.max(0, Math.min(maxOffset, target));
+    paint();
+  }
+
+  function moveBy(delta) {
+    offset = Math.max(0, Math.min(maxOffset, offset + delta));
+    paint();
+  }
+
+  prev.addEventListener("click", function () { stepTo(active - 1); });
+  next.addEventListener("click", function () { stepTo(active + 1); });
+
+  desktop.addEventListener("wheel", function (event) {
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (Math.abs(delta) < 1) return;
+    event.preventDefault();
+    moveBy(delta);
+  }, { passive: false });
+
+  desktop.addEventListener("pointerdown", function (event) {
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startOffset = offset;
+    desktop.classList.add("dragging");
+    desktop.setPointerCapture(pointerId);
+  });
+
+  desktop.addEventListener("pointermove", function (event) {
+    if (pointerId === null) return;
+    offset = Math.max(0, Math.min(maxOffset, startOffset - (event.clientX - startX)));
+    paint();
+  });
+
+  function endDrag() {
+    pointerId = null;
+    desktop.classList.remove("dragging");
+  }
+  desktop.addEventListener("pointerup", endDrag);
+  desktop.addEventListener("pointercancel", endDrag);
+
+  desktop.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowRight") { event.preventDefault(); stepTo(active + 1); }
+    if (event.key === "ArrowLeft") { event.preventDefault(); stepTo(active - 1); }
+  });
+
+  window.addEventListener("resize", measure);
+  measure();
+
+  // ---- reveal on scroll ----
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -12% 0px" });
+
+    document.querySelectorAll(".reveal").forEach(function (element) {
+      observer.observe(element);
+    });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function (element) {
+      element.classList.add("in");
+    });
+  }
+
+  // ---- copy buttons ----
+  document.querySelectorAll(".copy").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const code = button.parentElement.querySelector("code");
+      const text = code.innerText.replace(/^\s*#.*$/gm, "").trim();
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = "Copied";
+        setTimeout(function () { button.textContent = "Copy"; }, 1400);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
