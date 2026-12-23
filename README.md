@@ -68,7 +68,7 @@ first saw it. Nothing is closed.
 
 ## How it works
 
-Conveyor is a menu bar app with no dock icon, about 1,300 lines of Swift and no dependencies.
+Conveyor is a menu bar app with no dock icon, about 1,200 lines of Swift, no dependencies.
 
 | Path | What lives there |
 | --- | --- |
