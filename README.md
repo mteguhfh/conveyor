@@ -120,6 +120,11 @@ swift scripts/make-icon.swift   # writes Resources/AppIcon.icns
 
 ## Known limits
 
+- **A scrolled-past window leaves a thin edge on screen.** macOS keeps at least 40
+  points of every window on the display, so a window pushed past the edge shows a 40 point
+  sliver. Nothing short of disabling SIP lifts that rule, and Conveyor does not
+  disable SIP. In practice the sliver reads as the neighbouring window peeking, which is
+  the effect the strip is going for anyway.
 - Windows on another Space join the strip when you switch to that Space. Conveyor does not
   move windows between Spaces.
 - A few apps clamp their own window size (some Electron apps and anything with a fixed

@@ -217,8 +217,32 @@ final class AppCore: NSObject {
             forget(id)
         }
 
+        reinsertParkedWindows(alive: alive, onScreen: onScreen)
+
         applyAll()
         notify()
+    }
+
+    /// A window minimised into the Dock leaves the strip but stays tracked, so it
+    /// can come back with the width it had.
+    private func reinsertParkedWindows(alive: Set<CGWindowID>, onScreen: Set<CGWindowID>) {
+        for id in Array(parked) {
+            guard alive.contains(id), onScreen.contains(id), let window = windows[id],
+                  let frame = Accessibility.frame(of: window.element),
+                  Accessibility.isStandardWindow(window.element) else { continue }
+
+            let identifier = display(for: frame) ?? CGMainDisplayID()
+            guard displayAreas[identifier] != nil else { continue }
+            var strip = strips[identifier] ?? StripLayout(area: displayAreas[identifier] ?? .zero)
+            guard strip.index(of: id) == nil else {
+                parked.remove(id)
+                continue
+            }
+            strip.append(StripItem(id: id, width: frame.width))
+            strips[identifier] = strip
+            assignments[id] = identifier
+            parked.remove(id)
+        }
     }
 
     private func onScreenWindowIDs() -> Set<CGWindowID> {
