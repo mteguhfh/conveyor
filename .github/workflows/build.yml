@@ -8,8 +8,10 @@ on:
   workflow_dispatch:
 
 concurrency:
+  # A tag build is the one that publishes, so it must never be cancelled by a
+  # push that happens while it waits in the queue.
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   test:
