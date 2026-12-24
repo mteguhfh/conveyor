@@ -11,6 +11,7 @@
     <img alt="macOS" src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square">
     <img alt="Architectures" src="https://img.shields.io/badge/Intel%20%2B%20Apple%20silicon-universal-111827?style=flat-square">
     <a href="https://github.com/mteguhfh/conveyor/actions/workflows/build.yml"><img alt="Build" src="https://github.com/mteguhfh/conveyor/actions/workflows/build.yml/badge.svg"></a>
+    <a href="https://www.patreon.com/cw/waladhoolin"><img alt="Support on Patreon" src="https://img.shields.io/badge/Patreon-support-f96854?style=flat-square&logo=patreon&logoColor=white"></a>
   </p>
 </div>
 
@@ -160,6 +161,11 @@ swift scripts/make-icon.swift   # writes Resources/AppIcon.icns
 
 Issues and pull requests are welcome. Keep the layout maths in `ConveyorCore` and covered by
 a test, and keep the UI out of the engine. Run `swift test` before opening a PR.
+
+## Support
+
+Conveyor is free and stays MIT licensed. If it saves you time, you can support its
+development on [Patreon](https://www.patreon.com/cw/waladhoolin).
 
 ## Licence
 
